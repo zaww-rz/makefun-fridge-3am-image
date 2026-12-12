@@ -1,0 +1,30 @@
+name: Verify entry
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run program
+        run: |
+          sudo mkdir -p /output
+          sudo chmod 777 /output
+          python3 main.py
+      - name: Check entry file
+        run: |
+          python3 -c "
+          import struct
+          data = open('/output/entry.png', 'rb').read()
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'not a PNG'
+          assert len(data) <= 1048576, f'too large: {len(data)}'
+          w, h = struct.unpack('>II', data[16:24])
+          assert (w, h) == (1024, 1024), f'dimensions {w}x{h}'
+          print(f'PNG {w}x{h}, {len(data)} bytes')
+          "
